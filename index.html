@@ -1189,19 +1189,23 @@
 <div id="toast" class="toast"></div>
 
 <script>
-  
-// Your web app's Firebase configuration
-const firebaseConfig = {
-  apiKey: "AIzaSyDOEFIMBEFA4kLMLSssAwGhZRnXgV25YDs",
-  authDomain: "hare-pre-order.firebaseapp.com",
-  projectId: "hare-pre-order",
-  storageBucket: "hare-pre-order.firebasestorage.app",
-  messagingSenderId: "204498737601",
-  appId: "1:204498737601:web:da46e43d679eceaacff740"
-};
+  // =================================================================
+  // 1. Firebase 설정값
+  // =================================================================
+  const firebaseConfig = {
+    apiKey: "AIzaSyDOEFIMBEFA4kLMLSssAwGhZRnXgV25YDs",
+    authDomain: "hare-pre-order.firebaseapp.com",
+    databaseURL: "https://hare-pre-order-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "hare-pre-order",
+    storageBucket: "hare-pre-order.firebasestorage.app",
+    messagingSenderId: "204498737601",
+    appId: "1:204498737601:web:da46e43d679eceaacff740"
+  };
 
-// Initialize Firebase
-const app = initializeApp(firebaseConfig);
+  const isFirebaseConfigured =
+    typeof firebase !== "undefined" &&
+    firebaseConfig.databaseURL &&
+    !firebaseConfig.databaseURL.includes("YOUR_DATABASE_URL");
 
   let db = null;
   let ordersRef = null;
@@ -1217,7 +1221,6 @@ const app = initializeApp(firebaseConfig);
   } else {
     document.getElementById("modeDot").style.display = "inline-block";
   }
-
   // =================================================================
   // 2. 기본 데이터 및 상태 변수
   // =================================================================
