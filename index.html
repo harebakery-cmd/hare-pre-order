@@ -2208,21 +2208,30 @@
 
     const activeTab = getActiveCampaign();
     const sorted = [...filtered].sort((a, b) => (a.pickupDate || "").localeCompare(b.pickupDate || ""));
-    const rows = sorted.map((o) => ({
-      "예약구분": activeTab.name,
-      "수령일": o.pickupDate,
-      "매장": o.store,
-      "결제상태": o.paymentStatus,
-      "제품 및 수량": (o.items || []).map(i => `${i.name} (${i.qty})`).join(", "),
-      "주문자(수령인)": o.customerName,
-      "연락처": o.customerPhone,
-      "배달여부": o.isDelivery,
-      "배달주소": o.address || "",
-      "요청사항": o.notes || "",
-      "등록일시": o.createdAt || "",
-      "최근 수정자": o.lastEditedBy || "",
-      "최근 수정일시": o.lastEditedAt || ""
-    }));
+    // 제품별로 한 줄씩 (주문 1건에 제품이 여러 개면 여러 줄) — 피벗/필터 등 데이터 분석용
+    const rows = [];
+    sorted.forEach((o, idx) => {
+      const items = (o.items && o.items.length) ? o.items : [{ name: "", qty: "" }];
+      items.forEach((i) => {
+        rows.push({
+          "주문번호": idx + 1,
+          "예약구분": activeTab.name,
+          "수령일": o.pickupDate,
+          "매장": o.store,
+          "결제상태": o.paymentStatus,
+          "제품": i.name,
+          "수량": i.qty === "" ? "" : Number(i.qty),
+          "주문자(수령인)": o.customerName,
+          "연락처": o.customerPhone,
+          "배달여부": o.isDelivery,
+          "배달주소": o.address || "",
+          "요청사항": o.notes || "",
+          "등록일시": o.createdAt || "",
+          "최근 수정자": o.lastEditedBy || "",
+          "최근 수정일시": o.lastEditedAt || ""
+        });
+      });
+    });
 
     const ws = XLSX.utils.json_to_sheet(rows);
     const wb = XLSX.utils.book_new();
