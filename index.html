@@ -1189,23 +1189,23 @@
 <div id="toast" class="toast"></div>
 
 <script>
-  // =================================================================
-  // 1. Firebase 설정값 (본인 Firebase 프로젝트 콘솔에서 복사해 붙여넣기)
-  // =================================================================
-  const firebaseConfig = {
-    apiKey: "YOUR_API_KEY",
-    authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
-    databaseURL: "YOUR_DATABASE_URL",
-    projectId: "YOUR_PROJECT_ID",
-    storageBucket: "YOUR_PROJECT_ID.appspot.com",
-    messagingSenderId: "YOUR_SENDER_ID",
-    appId: "YOUR_APP_ID"
-  };
+// Import the functions you need from the SDKs you need
+import { initializeApp } from "firebase/app";
+// TODO: Add SDKs for Firebase products that you want to use
+// https://firebase.google.com/docs/web/setup#available-libraries
 
-  const isFirebaseConfigured =
-    typeof firebase !== "undefined" &&
-    firebaseConfig.databaseURL &&
-    !firebaseConfig.databaseURL.includes("YOUR_DATABASE_URL");
+// Your web app's Firebase configuration
+const firebaseConfig = {
+  apiKey: "AIzaSyDOEFIMBEFA4kLMLSssAwGhZRnXgV25YDs",
+  authDomain: "hare-pre-order.firebaseapp.com",
+  projectId: "hare-pre-order",
+  storageBucket: "hare-pre-order.firebasestorage.app",
+  messagingSenderId: "204498737601",
+  appId: "1:204498737601:web:da46e43d679eceaacff740"
+};
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
 
   let db = null;
   let ordersRef = null;
