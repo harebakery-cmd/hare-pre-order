@@ -1510,6 +1510,23 @@
     return `style="background:${escapeHtml(color)};color:${getReadableTextColor(color)};"`;
   }
 
+  // 점포 필터 탭에도 점포 라벨 색상 적용
+  function applyStoreTabColors() {
+    storeTabs.querySelectorAll(".tab-btn").forEach(btn => {
+      const store = btn.dataset.store;
+      const color = storeColors[store];
+      if (store === "전체" || !color) {
+        btn.style.background = "";
+        btn.style.color = "";
+        btn.style.boxShadow = "";
+        return;
+      }
+      btn.style.background = color;
+      btn.style.color = getReadableTextColor(color);
+      btn.style.boxShadow = btn.classList.contains("active") ? "inset 0 0 0 2px #111111" : "";
+    });
+  }
+
   function applyPreviewStyle(el, color) {
     if (color) {
       el.style.background = color;
@@ -2037,6 +2054,7 @@
   }
 
   function renderOrders() {
+    applyStoreTabColors();
     const filtered = getFilteredOrders();
     totalCountEl.textContent = `${filtered.length}건`;
 
