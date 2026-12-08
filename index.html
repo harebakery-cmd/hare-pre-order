@@ -194,6 +194,31 @@
       color: var(--muted);
     }
 
+    .weekly-heading, .weekly-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .weekly-heading { margin-bottom: 12px; }
+    .weekly-heading .section-title { margin: 0; }
+    .weekly-nav button { border: 0; background: var(--surface); border-radius: 8px; padding: 6px 9px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .weekly-range { font-size: 12px; font-weight: 600; white-space: nowrap; }
+    .weekly-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .weekly-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; min-width: 630px; }
+    .weekly-day { min-width: 0; border-right: 1px solid #f0f0f0; padding: 0 3px 8px; min-height: 112px; }
+    .weekly-day:last-child { border-right: 0; }
+    .weekly-date { display: flex; align-items: baseline; gap: 3px; padding: 5px 2px 10px; white-space: nowrap; }
+    .weekly-date strong { font-size: 20px; line-height: 1; }
+    .weekly-date span { color: var(--muted); font-size: 11px; }
+    .weekly-day.today .weekly-date strong { color: #1684c2; }
+    .weekly-day.sunday .weekly-date strong { color: #e14d4d; }
+    .weekly-day.saturday .weekly-date strong { color: #208bdd; }
+    .weekly-event { display: block; width: 100%; border: 0; border-left: 4px solid var(--event-color); background: var(--event-bg); color: #111; border-radius: 2px; padding: 5px 4px; margin-bottom: 5px; text-align: left; cursor: pointer; overflow: hidden; }
+    .weekly-event:focus-visible, .weekly-nav button:focus-visible, .list-toggle:focus-visible { outline: 2px solid #1684c2; outline-offset: 2px; }
+    .weekly-event time { display: block; font-size: 11px; font-weight: 700; }
+    .weekly-event span { display: block; font-size: 11px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .list-toggle { width: 100%; display: flex; align-items: center; justify-content: space-between; border: 0; background: none; cursor: pointer; text-align: left; padding: 2px 0; }
+    .list-toggle .section-title { margin: 0; }
+    .list-chevron { font-size: 14px; transition: transform .2s; }
+    .list-toggle[aria-expanded="true"] .list-chevron { transform: rotate(180deg); }
+    .list-content { margin-top: 12px; }
+
     /* 폼 레이아웃 (한 화면 컴팩트 + 오버플로우 원천 차단) */
     .form-group {
       margin-bottom: 9px;
@@ -976,6 +1001,7 @@
       </div>
 
       <div id="deliveryBox" class="delivery-box">
+        <div class="form-group"><label for="deliveryTime">배송 시간 <span class="req">*</span></label><input type="time" id="deliveryTime" /></div>
         <div class="address-search-row">
           <input type="text" id="addressMain" placeholder="주소 검색" readonly />
           <button type="button" id="searchAddressBtn" class="btn-sub">검색</button>
@@ -992,12 +1018,27 @@
     </form>
   </section>
 
+  <!-- 선택한 예약 탭의 배송 일정 -->
+  <section class="card" aria-label="주간 배송 일정">
+    <div class="weekly-heading">
+      <div class="section-title">주간 배송 일정</div>
+      <div class="weekly-nav">
+        <button type="button" id="weekPrev" aria-label="이전 주">‹</button>
+        <span class="weekly-range" id="weekRange"></span>
+        <button type="button" id="weekNext" aria-label="다음 주">›</button>
+        <button type="button" id="weekToday">이번 주</button>
+      </div>
+    </div>
+    <div class="weekly-scroll"><div id="weeklyGrid" class="weekly-grid"></div></div>
+  </section>
+
   <!-- 하단: 주문서 저장 목록 -->
   <section class="card">
-    <div class="section-title">
-      <span id="listTitle">주문 목록</span>
-      <span id="totalCount" class="section-sub">0건</span>
-    </div>
+    <button type="button" id="listToggle" class="list-toggle" aria-expanded="false" aria-controls="listContent">
+      <span class="section-title"><span id="listTitle">주문 목록</span> <span id="totalCount" class="section-sub">0건</span></span>
+      <span class="list-chevron" aria-hidden="true">⌄</span>
+    </button>
+    <div id="listContent" class="list-content" hidden>
 
     <div class="tabs" id="storeTabs">
       <button type="button" class="tab-btn active" data-store="전체">전체</button>
@@ -1017,6 +1058,7 @@
 
     <div id="orderList">
       <div class="empty-state">등록된 주문이 없습니다.</div>
+    </div>
     </div>
   </section>
 </div>
@@ -1108,6 +1150,7 @@
       </div>
 
       <div id="editDeliveryBox" class="delivery-box">
+        <div class="form-group"><label for="editDeliveryTime">배송 시간 <span class="req">*</span></label><input type="time" id="editDeliveryTime" /></div>
         <div class="address-search-row">
           <input type="text" id="editAddressMain" placeholder="주소 검색" readonly />
           <button type="button" id="editSearchAddressBtn" class="btn-sub">검색</button>
@@ -1256,6 +1299,7 @@
   let allOrders = [];
   let selectedStoreTab = "전체";
   let selectedDateFilter = "";
+  let weekStart = getWeekStart(new Date());
   let pendingOrder = null;
   let pendingDeleteId = null;
   let editingOrderId = null;
@@ -1281,6 +1325,7 @@
   const addProductBtn = document.getElementById("addProductBtn");
   const customerPhoneEl = document.getElementById("customerPhone");
   const deliveryBox = document.getElementById("deliveryBox");
+  const deliveryTimeEl = document.getElementById("deliveryTime");
   const addressMainEl = document.getElementById("addressMain");
   const addressDetailEl = document.getElementById("addressDetail");
   const searchAddressBtn = document.getElementById("searchAddressBtn");
@@ -1296,6 +1341,7 @@
   const editCustomerNameEl = document.getElementById("editCustomerName");
   const editCustomerPhoneEl = document.getElementById("editCustomerPhone");
   const editDeliveryBox = document.getElementById("editDeliveryBox");
+  const editDeliveryTimeEl = document.getElementById("editDeliveryTime");
   const editAddressMainEl = document.getElementById("editAddressMain");
   const editAddressDetailEl = document.getElementById("editAddressDetail");
   const editSearchAddressBtn = document.getElementById("editSearchAddressBtn");
@@ -1319,6 +1365,10 @@
   const exportExcelBtn = document.getElementById("exportExcelBtn");
   const orderListEl = document.getElementById("orderList");
   const totalCountEl = document.getElementById("totalCount");
+  const listToggle = document.getElementById("listToggle");
+  const listContent = document.getElementById("listContent");
+  const weeklyGrid = document.getElementById("weeklyGrid");
+  const weekRange = document.getElementById("weekRange");
   const toastEl = document.getElementById("toast");
 
   const todayStr = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().split("T")[0];
@@ -1346,6 +1396,91 @@
     const d = new Date(dateStr + "T00:00:00");
     return isNaN(d) ? "" : `(${days[d.getDay()]})`;
   }
+
+  function getWeekStart(date) {
+    const start = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    start.setDate(start.getDate() - start.getDay());
+    return start;
+  }
+
+  function localDateKey(date) {
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  }
+
+  // 기존 주문은 요청사항에 적힌 배송 시간을 사용한다.
+  function getDeliveryTime(order) {
+    if (/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(order.deliveryTime || "")) return order.deliveryTime;
+    const match = (order.notes || "").match(/(오전|오후)?\s*(\d{1,2})\s*(?::|시\s*)([0-5]?\d)?\s*분?/);
+    if (!match) return "";
+    let hour = Number(match[2]);
+    const minute = Number(match[3] || 0);
+    if (hour > 23 || minute > 59 || (match[1] && (hour < 1 || hour > 12))) return "";
+    if (match[1] === "오후" && hour < 12) hour += 12;
+    if (match[1] === "오전" && hour === 12) hour = 0;
+    return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+  }
+
+  const DEFAULT_STORE_COLORS = {
+    "둔산": "#88DBDF", "갤러리아": "#BF9474", "도안": "#b8a6d9",
+    "건양대": "#e8b96d", "유성": "#93b88f", "둔곡": "#c995a7"
+  };
+
+  function getWeeklyEventColor(store) {
+    const configured = storeColors[store];
+    return /^#[0-9a-f]{6}$/i.test(configured || "") ? configured : (DEFAULT_STORE_COLORS[store] || "#88DBDF");
+  }
+
+  function renderWeekly() {
+    const dates = Array.from({ length: 7 }, (_, i) => {
+      const date = new Date(weekStart);
+      date.setDate(weekStart.getDate() + i);
+      return date;
+    });
+    weekRange.textContent = `${dates[0].getFullYear()}.${dates[0].getMonth() + 1}.${dates[0].getDate()} – ${dates[6].getMonth() + 1}.${dates[6].getDate()}`;
+    const today = localDateKey(new Date());
+    const deliveries = allOrders.filter(o => (o.campaignId || DEFAULT_TAB_ID) === activeCampaignId && o.isDelivery === "O");
+    weeklyGrid.innerHTML = dates.map((date, index) => {
+      const key = localDateKey(date);
+      const dayOrders = deliveries.filter(o => o.pickupDate === key).sort((a, b) =>
+        (getDeliveryTime(a) || "99:99").localeCompare(getDeliveryTime(b) || "99:99") ||
+        (a.createdAt || "").localeCompare(b.createdAt || ""));
+      const events = dayOrders.map(o => {
+        const color = getWeeklyEventColor(o.store);
+        const rgb = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16));
+        const light = rgb.map(n => Math.round(n * .28 + 255 * .72));
+        const bg = `rgb(${light.join(",")})`;
+        const time = getDeliveryTime(o) || "시간 미입력";
+        return `<button type="button" class="weekly-event" data-date="${key}" data-store="${escapeHtml(o.store)}" style="--event-color:${color};--event-bg:${bg}" title="${escapeHtml(`${time} ${o.store} · ${o.customerName || ""}`)}">
+          <time>${escapeHtml(time)}</time><span>${escapeHtml(o.store)} · ${escapeHtml(o.customerName)}</span>
+        </button>`;
+      }).join("");
+      return `<div class="weekly-day ${key === today ? "today" : index === 0 ? "sunday" : index === 6 ? "saturday" : ""}">
+        <div class="weekly-date"><strong>${date.getDate()}</strong><span>${["일", "월", "화", "수", "목", "금", "토"][index]}</span></div>${events}
+      </div>`;
+    }).join("");
+    weeklyGrid.setAttribute("aria-label", `${weekRange.textContent} 배송 일정 ${deliveries.filter(o => dates.some(d => localDateKey(d) === o.pickupDate)).length}건`);
+  }
+
+  function setListOpen(open) {
+    listToggle.setAttribute("aria-expanded", String(open));
+    listContent.hidden = !open;
+  }
+
+  listToggle.addEventListener("click", () => setListOpen(listContent.hidden));
+  document.getElementById("weekPrev").addEventListener("click", () => { weekStart.setDate(weekStart.getDate() - 7); renderWeekly(); });
+  document.getElementById("weekNext").addEventListener("click", () => { weekStart.setDate(weekStart.getDate() + 7); renderWeekly(); });
+  document.getElementById("weekToday").addEventListener("click", () => { weekStart = getWeekStart(new Date()); renderWeekly(); });
+  weeklyGrid.addEventListener("click", e => {
+    const event = e.target.closest(".weekly-event");
+    if (!event) return;
+    selectedDateFilter = event.dataset.date;
+    filterDateEl.value = selectedDateFilter;
+    selectedStoreTab = event.dataset.store;
+    storeTabs.querySelectorAll(".tab-btn").forEach(btn => btn.classList.toggle("active", btn.dataset.store === selectedStoreTab));
+    setListOpen(true);
+    renderOrders();
+    listToggle.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
 
   function formatShortDateTime(dateObj) {
     const m = String(dateObj.getMonth() + 1).padStart(2, "0");
@@ -1726,6 +1861,7 @@
     radio.addEventListener("change", (e) => {
       const isDel = e.target.value === "O";
       deliveryBox.style.display = isDel ? "block" : "none";
+      deliveryTimeEl.required = isDel;
       if (!isDel) {
         addressMainEl.value = "";
         addressDetailEl.value = "";
@@ -1737,6 +1873,7 @@
     radio.addEventListener("change", (e) => {
       const isDel = e.target.value === "O";
       editDeliveryBox.style.display = isDel ? "block" : "none";
+      editDeliveryTimeEl.required = isDel;
       if (!isDel) {
         editAddressMainEl.value = "";
         editAddressDetailEl.value = "";
@@ -1791,6 +1928,7 @@
     const customerPhone = customerPhoneEl.value.trim();
     const paymentStatus = document.querySelector('input[name="paymentStatus"]:checked').value;
     const isDelivery = document.querySelector('input[name="isDelivery"]:checked').value;
+    const deliveryTime = isDelivery === "O" ? deliveryTimeEl.value : "";
     const addressMain = isDelivery === "O" ? addressMainEl.value.trim() : "";
     const addressDetail = isDelivery === "O" ? addressDetailEl.value.trim() : "";
     const address = isDelivery === "O" ? `${addressMain} ${addressDetail}`.trim() : "";
@@ -1817,6 +1955,7 @@
       customerPhone,
       paymentStatus,
       isDelivery,
+      deliveryTime,
       addressMain,
       addressDetail,
       address,
@@ -1835,6 +1974,7 @@
       <tr><th>결제상태</th><td>${escapeHtml(paymentStatus)}</td></tr>
       <tr><th>배달여부</th><td>${isDelivery === "O" ? "배달" : "픽업"}</td></tr>
       ${isDelivery === "O" ? `<tr><th>배달주소</th><td>${escapeHtml(address)}</td></tr>` : ""}
+      ${isDelivery === "O" ? `<tr><th>배송 시간</th><td>${escapeHtml(deliveryTime)}</td></tr>` : ""}
       ${notes ? `<tr><th>요청사항</th><td>${escapeHtml(notes)}</td></tr>` : ""}
     `;
 
@@ -1866,6 +2006,7 @@
       document.getElementById("store").value = prevStore;
       document.getElementById("pickupDate").value = todayStr;
       deliveryBox.style.display = "none";
+      deliveryTimeEl.required = false;
       productListEl.innerHTML = "";
       addProductRow(productListEl);
 
@@ -1896,6 +2037,8 @@
     if (delRadio) delRadio.checked = true;
 
     editDeliveryBox.style.display = delVal === "O" ? "block" : "none";
+    editDeliveryTimeEl.value = getDeliveryTime(order);
+    editDeliveryTimeEl.required = delVal === "O";
     editAddressMainEl.value = order.addressMain || (delVal === "O" ? order.address || "" : "");
     editAddressDetailEl.value = order.addressDetail || "";
 
@@ -1926,6 +2069,7 @@
     }
 
     const isDelivery = document.querySelector('input[name="editIsDelivery"]:checked').value;
+    const deliveryTime = isDelivery === "O" ? editDeliveryTimeEl.value : "";
     const addressMain = isDelivery === "O" ? editAddressMainEl.value.trim() : "";
     const addressDetail = isDelivery === "O" ? editAddressDetailEl.value.trim() : "";
     const address = isDelivery === "O" ? `${addressMain} ${addressDetail}`.trim() : "";
@@ -1954,6 +2098,7 @@
       customerPhone: editCustomerPhoneEl.value.trim(),
       paymentStatus: document.querySelector('input[name="editPaymentStatus"]:checked').value,
       isDelivery,
+      deliveryTime,
       addressMain,
       addressDetail,
       address,
@@ -2054,6 +2199,7 @@
   }
 
   function renderOrders() {
+    renderWeekly();
     applyStoreTabColors();
     const filtered = getFilteredOrders();
     totalCountEl.textContent = `${filtered.length}건`;
@@ -2099,6 +2245,7 @@
               <strong>${escapeHtml(o.customerName)}</strong> ·
               <a href="tel:${escapeHtml(o.customerPhone)}">${escapeHtml(o.customerPhone)}</a>
             </div>
+            ${o.isDelivery === "O" ? `<div class="order-meta">배송 시간: ${escapeHtml(getDeliveryTime(o) || "미입력")}</div>` : ""}
             ${o.isDelivery === "O" && o.address ? `<div class="order-meta">${escapeHtml(o.address)}</div>` : ""}
             ${o.notes ? `<div class="order-note">${escapeHtml(o.notes)}</div>` : ""}
             ${o.lastEditedBy ? `<div class="order-edited">수정: ${escapeHtml(o.lastEditedBy)} (${escapeHtml(o.lastEditedAt || "")})</div>` : ""}
@@ -2224,6 +2371,7 @@
           "주문자(수령인)": o.customerName,
           "연락처": o.customerPhone,
           "배달여부": o.isDelivery,
+          "배송 시간": o.isDelivery === "O" ? getDeliveryTime(o) : "",
           "배달주소": o.address || "",
           "요청사항": o.notes || "",
           "등록일시": o.createdAt || "",
