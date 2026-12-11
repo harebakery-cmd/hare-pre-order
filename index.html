@@ -514,9 +514,35 @@
       color: var(--white);
     }
 
+    .order-type-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .order-type-tabs button {
+      min-width: 0;
+      height: 36px;
+      border: none;
+      border-radius: 10px;
+      background: var(--surface);
+      color: var(--black);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .order-type-tabs .order-type-btn[aria-pressed="true"] {
+      background: var(--black);
+      color: var(--white);
+    }
+
+    .order-type-tabs .btn-excel { background: #e5f5ed; color: #176442; }
+
     .filter-bar {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) auto auto;
+      grid-template-columns: minmax(0, 1fr) auto;
       gap: 6px;
       align-items: center;
       margin-bottom: 12px;
@@ -1040,8 +1066,15 @@
     </button>
     <div id="listContent" class="list-content" hidden>
 
+    <div class="order-type-tabs" id="orderTypeTabs" aria-label="예약 유형 필터">
+      <button type="button" class="order-type-btn" data-type="전체" aria-pressed="true">전체</button>
+      <button type="button" class="order-type-btn" data-type="배달" aria-pressed="false">배달</button>
+      <button type="button" class="order-type-btn" data-type="픽업" aria-pressed="false">픽업</button>
+      <button type="button" id="exportExcelBtn" class="btn-excel">엑셀</button>
+    </div>
+
     <div class="tabs" id="storeTabs">
-      <button type="button" class="tab-btn active" data-store="전체">전체</button>
+      <button type="button" class="tab-btn active" data-store="전체">모든 점포</button>
       <button type="button" class="tab-btn" data-store="둔산">둔산</button>
       <button type="button" class="tab-btn" data-store="갤러리아">갤러리아</button>
       <button type="button" class="tab-btn" data-store="도안">도안</button>
@@ -1052,8 +1085,7 @@
 
     <div class="filter-bar">
       <input type="date" id="filterDate" title="수령일 필터" />
-      <button type="button" id="resetFilterBtn" class="btn-mini">전체</button>
-      <button type="button" id="exportExcelBtn" class="btn-excel">엑셀</button>
+      <button type="button" id="resetFilterBtn" class="btn-mini">날짜 해제</button>
     </div>
 
     <div id="orderList">
@@ -1298,6 +1330,7 @@
   let activeCampaignId = DEFAULT_TAB_ID;
   let allOrders = [];
   let selectedStoreTab = "전체";
+  let selectedOrderType = "전체";
   let selectedDateFilter = "";
   let weekStart = getWeekStart(new Date());
   let pendingOrder = null;
@@ -1360,6 +1393,7 @@
   const cancelDeleteBtn = document.getElementById("cancelDeleteBtn");
   const confirmDeleteBtn = document.getElementById("confirmDeleteBtn");
   const storeTabs = document.getElementById("storeTabs");
+  const orderTypeTabs = document.getElementById("orderTypeTabs");
   const filterDateEl = document.getElementById("filterDate");
   const resetFilterBtn = document.getElementById("resetFilterBtn");
   const exportExcelBtn = document.getElementById("exportExcelBtn");
@@ -1476,6 +1510,8 @@
     selectedDateFilter = event.dataset.date;
     filterDateEl.value = selectedDateFilter;
     selectedStoreTab = event.dataset.store;
+    selectedOrderType = "배달";
+    updateOrderTypeTabs();
     storeTabs.querySelectorAll(".tab-btn").forEach(btn => btn.classList.toggle("active", btn.dataset.store === selectedStoreTab));
     setListOpen(true);
     renderOrders();
@@ -2193,8 +2229,9 @@
       const orderCampaign = o.campaignId || DEFAULT_TAB_ID;
       const matchCampaign = orderCampaign === activeCampaignId;
       const matchStore = selectedStoreTab === "전체" || o.store === selectedStoreTab;
+      const matchType = selectedOrderType === "전체" || (selectedOrderType === "배달" ? o.isDelivery === "O" : o.isDelivery !== "O");
       const matchDate = !selectedDateFilter || o.pickupDate === selectedDateFilter;
-      return matchCampaign && matchStore && matchDate;
+      return matchCampaign && matchStore && matchType && matchDate;
     });
   }
 
@@ -2323,6 +2360,20 @@
   // =================================================================
   // 10. 점포 탭, 날짜 필터, 엑셀 다운로드
   // =================================================================
+  function updateOrderTypeTabs() {
+    orderTypeTabs.querySelectorAll(".order-type-btn").forEach(btn => {
+      btn.setAttribute("aria-pressed", String(btn.dataset.type === selectedOrderType));
+    });
+  }
+
+  orderTypeTabs.addEventListener("click", (e) => {
+    const btn = e.target.closest(".order-type-btn");
+    if (!btn) return;
+    selectedOrderType = btn.dataset.type;
+    updateOrderTypeTabs();
+    renderOrders();
+  });
+
   storeTabs.addEventListener("click", (e) => {
     if (!e.target.classList.contains("tab-btn")) return;
     storeTabs.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
@@ -2387,7 +2438,7 @@
 
     const safeTabName = activeTab.name.replace(/[\/:*?"<>|\s]+/g, "_");
     const dateTag = selectedDateFilter || "전체날짜";
-    const fileName = `${safeTabName}_${selectedStoreTab}_${dateTag}.xlsx`;
+    const fileName = `${safeTabName}_${selectedOrderType}_${selectedStoreTab}_${dateTag}.xlsx`;
     XLSX.writeFile(wb, fileName);
   });
 </script>
