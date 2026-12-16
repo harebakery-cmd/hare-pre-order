@@ -252,6 +252,7 @@
     input[type="text"],
     input[type="tel"],
     input[type="date"],
+    input[type="time"],
     input[type="number"],
     select,
     textarea {
@@ -271,7 +272,7 @@
       transition: background 0.15s;
     }
 
-    input[type="date"] {
+    input[type="date"], input[type="time"] {
       height: 38px;
       line-height: 20px;
       min-height: 38px;
@@ -430,15 +431,6 @@
       gap: 8px;
     }
     .delivery-time-range input { min-width: 0; }
-    .delivery-time-range output {
-      display: flex;
-      align-items: center;
-      min-height: 38px;
-      padding: 0 10px;
-      background: #f0f0f0;
-      border-radius: 8px;
-      font-size: 13px;
-    }
 
     .address-search-row {
       display: grid;
@@ -1044,7 +1036,7 @@
       </div>
 
       <div id="deliveryBox" class="delivery-box">
-        <div class="form-group"><label for="deliveryTime">배송 시간 (3시간 범위) <span class="req">*</span></label><div class="delivery-time-range"><input type="time" id="deliveryTime" aria-label="배송 시작 시간" /><span>~</span><output id="deliveryEndTime" for="deliveryTime" aria-label="배송 종료 시간">종료 시간</output></div></div>
+        <div class="form-group"><label for="deliveryTime">배송 시간 (기본 3시간 · 종료 수정 가능) <span class="req">*</span></label><div class="delivery-time-range"><input type="time" id="deliveryTime" aria-label="배송 시작 시간" /><span>~</span><input type="time" id="deliveryEndTime" aria-label="배송 종료 시간" /></div></div>
         <div class="address-search-row">
           <input type="text" id="addressMain" placeholder="주소 검색" readonly />
           <button type="button" id="searchAddressBtn" class="btn-sub">검색</button>
@@ -1199,7 +1191,7 @@
       </div>
 
       <div id="editDeliveryBox" class="delivery-box">
-        <div class="form-group"><label for="editDeliveryTime">배송 시간 (3시간 범위) <span class="req">*</span></label><div class="delivery-time-range"><input type="time" id="editDeliveryTime" aria-label="배송 시작 시간" /><span>~</span><output id="editDeliveryEndTime" for="editDeliveryTime" aria-label="배송 종료 시간">종료 시간</output></div></div>
+        <div class="form-group"><label for="editDeliveryTime">배송 시간 (기본 3시간 · 종료 수정 가능) <span class="req">*</span></label><div class="delivery-time-range"><input type="time" id="editDeliveryTime" aria-label="배송 시작 시간" /><span>~</span><input type="time" id="editDeliveryEndTime" aria-label="배송 종료 시간" /></div></div>
         <div class="address-search-row">
           <input type="text" id="editAddressMain" placeholder="주소 검색" readonly />
           <button type="button" id="editSearchAddressBtn" class="btn-sub">검색</button>
@@ -1482,11 +1474,14 @@
 
   function formatDeliveryRange(order) {
     const start = getDeliveryTime(order);
-    return start ? `${start} ~ ${deliveryEndTime(start)}` : "";
+    if (!start) return "";
+    const savedEnd = (order.deliveryEndTime || "").match(/^((?:[01]\d|2[0-3]):[0-5]\d)/)?.[1];
+    const end = savedEnd || deliveryEndTime(start).slice(0, 5);
+    return `${start} ~ ${end}${end <= start ? " (다음 날)" : ""}`;
   }
 
   function syncDeliveryEnd(input, output) {
-    output.textContent = deliveryEndTime(input.value) || "종료 시간";
+    output.value = deliveryEndTime(input.value).slice(0, 5);
   }
   deliveryTimeEl.addEventListener("input", () => syncDeliveryEnd(deliveryTimeEl, deliveryEndTimeEl));
   editDeliveryTimeEl.addEventListener("input", () => syncDeliveryEnd(editDeliveryTimeEl, editDeliveryEndTimeEl));
@@ -1935,6 +1930,7 @@
       const isDel = e.target.value === "O";
       deliveryBox.style.display = isDel ? "block" : "none";
       deliveryTimeEl.required = isDel;
+      deliveryEndTimeEl.required = isDel;
       if (!isDel) {
         addressMainEl.value = "";
         addressDetailEl.value = "";
@@ -1947,6 +1943,7 @@
       const isDel = e.target.value === "O";
       editDeliveryBox.style.display = isDel ? "block" : "none";
       editDeliveryTimeEl.required = isDel;
+      editDeliveryEndTimeEl.required = isDel;
       if (!isDel) {
         editAddressMainEl.value = "";
         editAddressDetailEl.value = "";
@@ -2002,7 +1999,7 @@
     const paymentStatus = document.querySelector('input[name="paymentStatus"]:checked').value;
     const isDelivery = document.querySelector('input[name="isDelivery"]:checked').value;
     const deliveryTime = isDelivery === "O" ? deliveryTimeEl.value : "";
-    const deliveryEnd = isDelivery === "O" ? deliveryEndTime(deliveryTime) : "";
+    const deliveryEnd = isDelivery === "O" ? deliveryEndTimeEl.value : "";
     const addressMain = isDelivery === "O" ? addressMainEl.value.trim() : "";
     const addressDetail = isDelivery === "O" ? addressDetailEl.value.trim() : "";
     const address = isDelivery === "O" ? `${addressMain} ${addressDetail}`.trim() : "";
@@ -2082,6 +2079,7 @@
       document.getElementById("pickupDate").value = todayStr;
       deliveryBox.style.display = "none";
       deliveryTimeEl.required = false;
+      deliveryEndTimeEl.required = false;
       syncDeliveryEnd(deliveryTimeEl, deliveryEndTimeEl);
       productListEl.innerHTML = "";
       addProductRow(productListEl);
@@ -2114,8 +2112,9 @@
 
     editDeliveryBox.style.display = delVal === "O" ? "block" : "none";
     editDeliveryTimeEl.value = getDeliveryTime(order);
-    syncDeliveryEnd(editDeliveryTimeEl, editDeliveryEndTimeEl);
+    editDeliveryEndTimeEl.value = (order.deliveryEndTime || "").match(/^((?:[01]\d|2[0-3]):[0-5]\d)/)?.[1] || deliveryEndTime(editDeliveryTimeEl.value).slice(0, 5);
     editDeliveryTimeEl.required = delVal === "O";
+    editDeliveryEndTimeEl.required = delVal === "O";
     editAddressMainEl.value = order.addressMain || (delVal === "O" ? order.address || "" : "");
     editAddressDetailEl.value = order.addressDetail || "";
 
@@ -2147,7 +2146,7 @@
 
     const isDelivery = document.querySelector('input[name="editIsDelivery"]:checked').value;
     const deliveryTime = isDelivery === "O" ? editDeliveryTimeEl.value : "";
-    const deliveryEnd = isDelivery === "O" ? deliveryEndTime(deliveryTime) : "";
+    const deliveryEnd = isDelivery === "O" ? editDeliveryEndTimeEl.value : "";
     const addressMain = isDelivery === "O" ? editAddressMainEl.value.trim() : "";
     const addressDetail = isDelivery === "O" ? editAddressDetailEl.value.trim() : "";
     const address = isDelivery === "O" ? `${addressMain} ${addressDetail}`.trim() : "";
