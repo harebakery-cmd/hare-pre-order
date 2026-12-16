@@ -423,6 +423,23 @@
       border-radius: 12px;
     }
 
+    .delivery-time-range {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      align-items: center;
+      gap: 8px;
+    }
+    .delivery-time-range input { min-width: 0; }
+    .delivery-time-range output {
+      display: flex;
+      align-items: center;
+      min-height: 38px;
+      padding: 0 10px;
+      background: #f0f0f0;
+      border-radius: 8px;
+      font-size: 13px;
+    }
+
     .address-search-row {
       display: grid;
       grid-template-columns: minmax(0, 1fr) auto;
@@ -1027,7 +1044,7 @@
       </div>
 
       <div id="deliveryBox" class="delivery-box">
-        <div class="form-group"><label for="deliveryTime">배송 시간 <span class="req">*</span></label><input type="time" id="deliveryTime" /></div>
+        <div class="form-group"><label for="deliveryTime">배송 시간 (3시간 범위) <span class="req">*</span></label><div class="delivery-time-range"><input type="time" id="deliveryTime" aria-label="배송 시작 시간" /><span>~</span><output id="deliveryEndTime" for="deliveryTime" aria-label="배송 종료 시간">종료 시간</output></div></div>
         <div class="address-search-row">
           <input type="text" id="addressMain" placeholder="주소 검색" readonly />
           <button type="button" id="searchAddressBtn" class="btn-sub">검색</button>
@@ -1182,7 +1199,7 @@
       </div>
 
       <div id="editDeliveryBox" class="delivery-box">
-        <div class="form-group"><label for="editDeliveryTime">배송 시간 <span class="req">*</span></label><input type="time" id="editDeliveryTime" /></div>
+        <div class="form-group"><label for="editDeliveryTime">배송 시간 (3시간 범위) <span class="req">*</span></label><div class="delivery-time-range"><input type="time" id="editDeliveryTime" aria-label="배송 시작 시간" /><span>~</span><output id="editDeliveryEndTime" for="editDeliveryTime" aria-label="배송 종료 시간">종료 시간</output></div></div>
         <div class="address-search-row">
           <input type="text" id="editAddressMain" placeholder="주소 검색" readonly />
           <button type="button" id="editSearchAddressBtn" class="btn-sub">검색</button>
@@ -1359,6 +1376,7 @@
   const customerPhoneEl = document.getElementById("customerPhone");
   const deliveryBox = document.getElementById("deliveryBox");
   const deliveryTimeEl = document.getElementById("deliveryTime");
+  const deliveryEndTimeEl = document.getElementById("deliveryEndTime");
   const addressMainEl = document.getElementById("addressMain");
   const addressDetailEl = document.getElementById("addressDetail");
   const searchAddressBtn = document.getElementById("searchAddressBtn");
@@ -1375,6 +1393,7 @@
   const editCustomerPhoneEl = document.getElementById("editCustomerPhone");
   const editDeliveryBox = document.getElementById("editDeliveryBox");
   const editDeliveryTimeEl = document.getElementById("editDeliveryTime");
+  const editDeliveryEndTimeEl = document.getElementById("editDeliveryEndTime");
   const editAddressMainEl = document.getElementById("editAddressMain");
   const editAddressDetailEl = document.getElementById("editAddressDetail");
   const editSearchAddressBtn = document.getElementById("editSearchAddressBtn");
@@ -1454,6 +1473,24 @@
     return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
   }
 
+  function deliveryEndTime(start) {
+    if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(start || "")) return "";
+    const [hour, minute] = start.split(":").map(Number);
+    const endHour = hour + 3;
+    return `${String(endHour % 24).padStart(2, "0")}:${String(minute).padStart(2, "0")}${endHour >= 24 ? " (다음 날)" : ""}`;
+  }
+
+  function formatDeliveryRange(order) {
+    const start = getDeliveryTime(order);
+    return start ? `${start} ~ ${deliveryEndTime(start)}` : "";
+  }
+
+  function syncDeliveryEnd(input, output) {
+    output.textContent = deliveryEndTime(input.value) || "종료 시간";
+  }
+  deliveryTimeEl.addEventListener("input", () => syncDeliveryEnd(deliveryTimeEl, deliveryEndTimeEl));
+  editDeliveryTimeEl.addEventListener("input", () => syncDeliveryEnd(editDeliveryTimeEl, editDeliveryEndTimeEl));
+
   const DEFAULT_STORE_COLORS = {
     "둔산": "#88DBDF", "갤러리아": "#BF9474", "도안": "#b8a6d9",
     "건양대": "#e8b96d", "유성": "#93b88f", "둔곡": "#c995a7"
@@ -1483,7 +1520,7 @@
         const rgb = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16));
         const light = rgb.map(n => Math.round(n * .28 + 255 * .72));
         const bg = `rgb(${light.join(",")})`;
-        const time = getDeliveryTime(o) || "시간 미입력";
+        const time = formatDeliveryRange(o) || "시간 미입력";
         return `<button type="button" class="weekly-event" data-date="${key}" data-store="${escapeHtml(o.store)}" style="--event-color:${color};--event-bg:${bg}" title="${escapeHtml(`${time} ${o.store} · ${o.customerName || ""}`)}">
           <time>${escapeHtml(time)}</time><span>${escapeHtml(o.store)} · ${escapeHtml(o.customerName)}</span>
         </button>`;
@@ -1965,6 +2002,7 @@
     const paymentStatus = document.querySelector('input[name="paymentStatus"]:checked').value;
     const isDelivery = document.querySelector('input[name="isDelivery"]:checked').value;
     const deliveryTime = isDelivery === "O" ? deliveryTimeEl.value : "";
+    const deliveryEnd = isDelivery === "O" ? deliveryEndTime(deliveryTime) : "";
     const addressMain = isDelivery === "O" ? addressMainEl.value.trim() : "";
     const addressDetail = isDelivery === "O" ? addressDetailEl.value.trim() : "";
     const address = isDelivery === "O" ? `${addressMain} ${addressDetail}`.trim() : "";
@@ -1992,6 +2030,7 @@
       paymentStatus,
       isDelivery,
       deliveryTime,
+      deliveryEndTime: deliveryEnd,
       addressMain,
       addressDetail,
       address,
@@ -2010,7 +2049,7 @@
       <tr><th>결제상태</th><td>${escapeHtml(paymentStatus)}</td></tr>
       <tr><th>배달여부</th><td>${isDelivery === "O" ? "배달" : "픽업"}</td></tr>
       ${isDelivery === "O" ? `<tr><th>배달주소</th><td>${escapeHtml(address)}</td></tr>` : ""}
-      ${isDelivery === "O" ? `<tr><th>배송 시간</th><td>${escapeHtml(deliveryTime)}</td></tr>` : ""}
+      ${isDelivery === "O" ? `<tr><th>배송 시간</th><td>${escapeHtml(formatDeliveryRange(pendingOrder))}</td></tr>` : ""}
       ${notes ? `<tr><th>요청사항</th><td>${escapeHtml(notes)}</td></tr>` : ""}
     `;
 
@@ -2043,6 +2082,7 @@
       document.getElementById("pickupDate").value = todayStr;
       deliveryBox.style.display = "none";
       deliveryTimeEl.required = false;
+      syncDeliveryEnd(deliveryTimeEl, deliveryEndTimeEl);
       productListEl.innerHTML = "";
       addProductRow(productListEl);
 
@@ -2074,6 +2114,7 @@
 
     editDeliveryBox.style.display = delVal === "O" ? "block" : "none";
     editDeliveryTimeEl.value = getDeliveryTime(order);
+    syncDeliveryEnd(editDeliveryTimeEl, editDeliveryEndTimeEl);
     editDeliveryTimeEl.required = delVal === "O";
     editAddressMainEl.value = order.addressMain || (delVal === "O" ? order.address || "" : "");
     editAddressDetailEl.value = order.addressDetail || "";
@@ -2106,6 +2147,7 @@
 
     const isDelivery = document.querySelector('input[name="editIsDelivery"]:checked').value;
     const deliveryTime = isDelivery === "O" ? editDeliveryTimeEl.value : "";
+    const deliveryEnd = isDelivery === "O" ? deliveryEndTime(deliveryTime) : "";
     const addressMain = isDelivery === "O" ? editAddressMainEl.value.trim() : "";
     const addressDetail = isDelivery === "O" ? editAddressDetailEl.value.trim() : "";
     const address = isDelivery === "O" ? `${addressMain} ${addressDetail}`.trim() : "";
@@ -2135,6 +2177,7 @@
       paymentStatus: document.querySelector('input[name="editPaymentStatus"]:checked').value,
       isDelivery,
       deliveryTime,
+      deliveryEndTime: deliveryEnd,
       addressMain,
       addressDetail,
       address,
@@ -2282,7 +2325,7 @@
               <strong>${escapeHtml(o.customerName)}</strong> ·
               <a href="tel:${escapeHtml(o.customerPhone)}">${escapeHtml(o.customerPhone)}</a>
             </div>
-            ${o.isDelivery === "O" ? `<div class="order-meta">배송 시간: ${escapeHtml(getDeliveryTime(o) || "미입력")}</div>` : ""}
+            ${o.isDelivery === "O" ? `<div class="order-meta">배송 시간: ${escapeHtml(formatDeliveryRange(o) || "미입력")}</div>` : ""}
             ${o.isDelivery === "O" && o.address ? `<div class="order-meta">${escapeHtml(o.address)}</div>` : ""}
             ${o.notes ? `<div class="order-note">${escapeHtml(o.notes)}</div>` : ""}
             ${o.lastEditedBy ? `<div class="order-edited">수정: ${escapeHtml(o.lastEditedBy)} (${escapeHtml(o.lastEditedAt || "")})</div>` : ""}
@@ -2422,7 +2465,7 @@
           "주문자(수령인)": o.customerName,
           "연락처": o.customerPhone,
           "배달여부": o.isDelivery,
-          "배송 시간": o.isDelivery === "O" ? getDeliveryTime(o) : "",
+          "배송 시간": o.isDelivery === "O" ? formatDeliveryRange(o) : "",
           "배달주소": o.address || "",
           "요청사항": o.notes || "",
           "등록일시": o.createdAt || "",
