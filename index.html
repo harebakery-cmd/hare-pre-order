@@ -202,6 +202,7 @@
     .weekly-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
     .weekly-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; min-width: 630px; }
     .weekly-day { min-width: 0; border-right: 1px solid #f0f0f0; padding: 0 3px 8px; min-height: 112px; }
+    .weekly-day.today { background: #eaf8f8; border-radius: 8px; }
     .weekly-day:last-child { border-right: 0; }
     .weekly-date { display: flex; align-items: baseline; gap: 3px; padding: 5px 2px 10px; white-space: nowrap; }
     .weekly-date strong { font-size: 20px; line-height: 1; }
@@ -349,6 +350,23 @@
     .toggle-option input:checked + span {
       background: var(--black);
       color: var(--white);
+    }
+
+    .reservation-source {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: fit-content;
+      margin: 12px 0 4px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .reservation-source input {
+      width: 17px;
+      height: 17px;
+      margin: 0;
+      accent-color: var(--black);
     }
 
     /* 제품 추가 행 */
@@ -524,14 +542,17 @@
     }
 
     .order-type-tabs {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      display: flex;
       gap: 6px;
       margin-bottom: 12px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
     }
 
     .order-type-tabs button {
+      flex: 1 0 auto;
       min-width: 0;
+      padding: 0 8px;
       height: 36px;
       border: none;
       border-radius: 10px;
@@ -540,6 +561,7 @@
       font-size: 12.5px;
       font-weight: 600;
       cursor: pointer;
+      white-space: nowrap;
     }
 
     .order-type-tabs .order-type-btn[aria-pressed="true"] {
@@ -638,6 +660,7 @@
     .badge-unpaid { background: #e2e2e2; color: #525252; cursor: pointer; }
     .badge-delivery { background: #333333; color: var(--white); }
     .badge-pickup { background: var(--white); color: var(--muted); }
+    .badge-naver { background: #dff2e7; color: #17643c; }
 
     .card-actions {
       display: flex;
@@ -1044,6 +1067,8 @@
         <input type="text" id="addressDetail" placeholder="상세주소 입력 (동/호수 등)" />
       </div>
 
+      <label class="reservation-source"><input type="checkbox" id="isNaverReservation" />네이버 예약</label>
+
       <div class="form-group" style="margin-top: 8px;">
         <label for="notes">요청사항</label>
         <textarea id="notes" placeholder="문구, 초 개수, 시간 등 특이사항"></textarea>
@@ -1079,6 +1104,7 @@
       <button type="button" class="order-type-btn" data-type="전체" aria-pressed="true">전체</button>
       <button type="button" class="order-type-btn" data-type="배달" aria-pressed="false">배달</button>
       <button type="button" class="order-type-btn" data-type="픽업" aria-pressed="false">픽업</button>
+      <button type="button" class="order-type-btn" data-type="네이버 예약" aria-pressed="false">네이버 예약</button>
       <button type="button" id="exportExcelBtn" class="btn-excel">엑셀</button>
     </div>
 
@@ -1198,6 +1224,8 @@
         </div>
         <input type="text" id="editAddressDetail" placeholder="상세주소 입력 (동/호수 등)" />
       </div>
+
+      <label class="reservation-source"><input type="checkbox" id="editIsNaverReservation" />네이버 예약</label>
 
       <div class="form-group" style="margin-top: 8px;">
         <label for="editNotes">요청사항</label>
@@ -1366,6 +1394,7 @@
   const productListEl = document.getElementById("productList");
   const addProductBtn = document.getElementById("addProductBtn");
   const customerPhoneEl = document.getElementById("customerPhone");
+  const isNaverReservationEl = document.getElementById("isNaverReservation");
   const deliveryBox = document.getElementById("deliveryBox");
   const deliveryTimeEl = document.getElementById("deliveryTime");
   const deliveryEndTimeEl = document.getElementById("deliveryEndTime");
@@ -1383,6 +1412,7 @@
   const editAddProductBtn = document.getElementById("editAddProductBtn");
   const editCustomerNameEl = document.getElementById("editCustomerName");
   const editCustomerPhoneEl = document.getElementById("editCustomerPhone");
+  const editIsNaverReservationEl = document.getElementById("editIsNaverReservation");
   const editDeliveryBox = document.getElementById("editDeliveryBox");
   const editDeliveryTimeEl = document.getElementById("editDeliveryTime");
   const editDeliveryEndTimeEl = document.getElementById("editDeliveryEndTime");
@@ -1998,6 +2028,7 @@
     const customerPhone = customerPhoneEl.value.trim();
     const paymentStatus = document.querySelector('input[name="paymentStatus"]:checked').value;
     const isDelivery = document.querySelector('input[name="isDelivery"]:checked').value;
+    const isNaverReservation = isNaverReservationEl.checked;
     const deliveryTime = isDelivery === "O" ? deliveryTimeEl.value : "";
     const deliveryEnd = isDelivery === "O" ? deliveryEndTimeEl.value : "";
     const addressMain = isDelivery === "O" ? addressMainEl.value.trim() : "";
@@ -2026,6 +2057,7 @@
       customerPhone,
       paymentStatus,
       isDelivery,
+      isNaverReservation,
       deliveryTime,
       deliveryEndTime: deliveryEnd,
       addressMain,
@@ -2045,6 +2077,7 @@
       <tr><th>주문자</th><td>${escapeHtml(customerName)} / ${escapeHtml(customerPhone)}</td></tr>
       <tr><th>결제상태</th><td>${escapeHtml(paymentStatus)}</td></tr>
       <tr><th>배달여부</th><td>${isDelivery === "O" ? "배달" : "픽업"}</td></tr>
+      ${isNaverReservation ? `<tr><th>예약 경로</th><td>네이버 예약</td></tr>` : ""}
       ${isDelivery === "O" ? `<tr><th>배달주소</th><td>${escapeHtml(address)}</td></tr>` : ""}
       ${isDelivery === "O" ? `<tr><th>배송 시간</th><td>${escapeHtml(formatDeliveryRange(pendingOrder))}</td></tr>` : ""}
       ${notes ? `<tr><th>요청사항</th><td>${escapeHtml(notes)}</td></tr>` : ""}
@@ -2101,6 +2134,7 @@
     editCustomerNameEl.value = order.customerName || "";
     editCustomerPhoneEl.value = order.customerPhone || "";
     editNotesEl.value = order.notes || "";
+    editIsNaverReservationEl.checked = order.isNaverReservation === true;
     editorNameEl.value = "";
 
     const payRadio = document.querySelector(`input[name="editPaymentStatus"][value="${order.paymentStatus || "결제완료"}"]`);
@@ -2175,6 +2209,7 @@
       customerPhone: editCustomerPhoneEl.value.trim(),
       paymentStatus: document.querySelector('input[name="editPaymentStatus"]:checked').value,
       isDelivery,
+      isNaverReservation: editIsNaverReservationEl.checked,
       deliveryTime,
       deliveryEndTime: deliveryEnd,
       addressMain,
@@ -2271,7 +2306,9 @@
       const orderCampaign = o.campaignId || DEFAULT_TAB_ID;
       const matchCampaign = orderCampaign === activeCampaignId;
       const matchStore = selectedStoreTab === "전체" || o.store === selectedStoreTab;
-      const matchType = selectedOrderType === "전체" || (selectedOrderType === "배달" ? o.isDelivery === "O" : o.isDelivery !== "O");
+      const matchType = selectedOrderType === "전체" ||
+        (selectedOrderType === "네이버 예약" ? o.isNaverReservation === true :
+          selectedOrderType === "배달" ? o.isDelivery === "O" : o.isDelivery !== "O");
       const matchDate = !selectedDateFilter || o.pickupDate === selectedDateFilter;
       return matchCampaign && matchStore && matchType && matchDate;
     });
@@ -2313,6 +2350,7 @@
                 <span class="badge ${o.isDelivery === "O" ? "badge-delivery" : "badge-pickup"}">
                   ${o.isDelivery === "O" ? "배달" : "픽업"}
                 </span>
+                ${o.isNaverReservation === true ? `<span class="badge badge-naver">네이버 예약</span>` : ""}
               </div>
               <div class="card-actions">
                 <button type="button" class="btn-card-action edit btn-edit">수정</button>
@@ -2464,6 +2502,7 @@
           "주문자(수령인)": o.customerName,
           "연락처": o.customerPhone,
           "배달여부": o.isDelivery,
+          "네이버 예약": o.isNaverReservation === true ? "O" : "",
           "배송 시간": o.isDelivery === "O" ? formatDeliveryRange(o) : "",
           "배달주소": o.address || "",
           "요청사항": o.notes || "",
