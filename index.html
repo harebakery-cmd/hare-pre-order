@@ -434,13 +434,13 @@
     }
 
     /* 배달 주소 영역 */
-    .delivery-box {
-      display: none;
+    .delivery-box, .pickup-time-box {
       margin-top: 8px;
       padding: 10px;
       background: #fafafa;
       border-radius: 12px;
     }
+    .delivery-box { display: none; }
 
     .delivery-time-range {
       display: grid;
@@ -1058,6 +1058,10 @@
         </div>
       </div>
 
+      <div id="pickupTimeBox" class="pickup-time-box">
+        <div class="form-group"><label for="pickupTime">픽업 시간 (선택)</label><input type="time" id="pickupTime" /></div>
+      </div>
+
       <div id="deliveryBox" class="delivery-box">
         <div class="form-group"><label for="deliveryTime">배송 시간 (기본 3시간 · 종료 수정 가능) <span class="req">*</span></label><div class="delivery-time-range"><input type="time" id="deliveryTime" aria-label="배송 시작 시간" /><span>~</span><input type="time" id="deliveryEndTime" aria-label="배송 종료 시간" /></div></div>
         <div class="address-search-row">
@@ -1214,6 +1218,10 @@
             </label>
           </div>
         </div>
+      </div>
+
+      <div id="editPickupTimeBox" class="pickup-time-box">
+        <div class="form-group"><label for="editPickupTime">픽업 시간 (선택)</label><input type="time" id="editPickupTime" /></div>
       </div>
 
       <div id="editDeliveryBox" class="delivery-box">
@@ -1395,6 +1403,8 @@
   const addProductBtn = document.getElementById("addProductBtn");
   const customerPhoneEl = document.getElementById("customerPhone");
   const isNaverReservationEl = document.getElementById("isNaverReservation");
+  const pickupTimeBox = document.getElementById("pickupTimeBox");
+  const pickupTimeEl = document.getElementById("pickupTime");
   const deliveryBox = document.getElementById("deliveryBox");
   const deliveryTimeEl = document.getElementById("deliveryTime");
   const deliveryEndTimeEl = document.getElementById("deliveryEndTime");
@@ -1413,6 +1423,8 @@
   const editCustomerNameEl = document.getElementById("editCustomerName");
   const editCustomerPhoneEl = document.getElementById("editCustomerPhone");
   const editIsNaverReservationEl = document.getElementById("editIsNaverReservation");
+  const editPickupTimeBox = document.getElementById("editPickupTimeBox");
+  const editPickupTimeEl = document.getElementById("editPickupTime");
   const editDeliveryBox = document.getElementById("editDeliveryBox");
   const editDeliveryTimeEl = document.getElementById("editDeliveryTime");
   const editDeliveryEndTimeEl = document.getElementById("editDeliveryEndTime");
@@ -1958,6 +1970,7 @@
   document.querySelectorAll('input[name="isDelivery"]').forEach((radio) => {
     radio.addEventListener("change", (e) => {
       const isDel = e.target.value === "O";
+      pickupTimeBox.style.display = isDel ? "none" : "block";
       deliveryBox.style.display = isDel ? "block" : "none";
       deliveryTimeEl.required = isDel;
       deliveryEndTimeEl.required = isDel;
@@ -1971,6 +1984,7 @@
   document.querySelectorAll('input[name="editIsDelivery"]').forEach((radio) => {
     radio.addEventListener("change", (e) => {
       const isDel = e.target.value === "O";
+      editPickupTimeBox.style.display = isDel ? "none" : "block";
       editDeliveryBox.style.display = isDel ? "block" : "none";
       editDeliveryTimeEl.required = isDel;
       editDeliveryEndTimeEl.required = isDel;
@@ -2028,6 +2042,7 @@
     const customerPhone = customerPhoneEl.value.trim();
     const paymentStatus = document.querySelector('input[name="paymentStatus"]:checked').value;
     const isDelivery = document.querySelector('input[name="isDelivery"]:checked').value;
+    const pickupTime = isDelivery === "X" ? pickupTimeEl.value : "";
     const isNaverReservation = isNaverReservationEl.checked;
     const deliveryTime = isDelivery === "O" ? deliveryTimeEl.value : "";
     const deliveryEnd = isDelivery === "O" ? deliveryEndTimeEl.value : "";
@@ -2052,6 +2067,7 @@
       campaignId: activeTab.id,
       store,
       pickupDate,
+      pickupTime,
       items,
       customerName,
       customerPhone,
@@ -2073,6 +2089,7 @@
       <tr><th>예약 구분</th><td><strong>${escapeHtml(activeTab.name)}</strong></td></tr>
       <tr><th>매장</th><td><strong>${escapeHtml(store)}</strong></td></tr>
       <tr><th>수령일</th><td>${escapeHtml(pickupDate)} ${getDayOfWeek(pickupDate)}</td></tr>
+      ${pickupTime ? `<tr><th>픽업 시간</th><td>${escapeHtml(pickupTime)}</td></tr>` : ""}
       <tr><th>제품/수량</th><td>${itemsText}</td></tr>
       <tr><th>주문자</th><td>${escapeHtml(customerName)} / ${escapeHtml(customerPhone)}</td></tr>
       <tr><th>결제상태</th><td>${escapeHtml(paymentStatus)}</td></tr>
@@ -2110,6 +2127,7 @@
       orderForm.reset();
       document.getElementById("store").value = prevStore;
       document.getElementById("pickupDate").value = todayStr;
+      pickupTimeBox.style.display = "block";
       deliveryBox.style.display = "none";
       deliveryTimeEl.required = false;
       deliveryEndTimeEl.required = false;
@@ -2131,6 +2149,7 @@
     editingOrderId = order.id;
     editStoreEl.value = order.store || "";
     editPickupDateEl.value = order.pickupDate || todayStr;
+    editPickupTimeEl.value = order.isDelivery === "O" ? "" : (order.pickupTime || "");
     editCustomerNameEl.value = order.customerName || "";
     editCustomerPhoneEl.value = order.customerPhone || "";
     editNotesEl.value = order.notes || "";
@@ -2144,6 +2163,7 @@
     const delRadio = document.querySelector(`input[name="editIsDelivery"][value="${delVal}"]`);
     if (delRadio) delRadio.checked = true;
 
+    editPickupTimeBox.style.display = delVal === "O" ? "none" : "block";
     editDeliveryBox.style.display = delVal === "O" ? "block" : "none";
     editDeliveryTimeEl.value = getDeliveryTime(order);
     editDeliveryEndTimeEl.value = (order.deliveryEndTime || "").match(/^((?:[01]\d|2[0-3]):[0-5]\d)/)?.[1] || deliveryEndTime(editDeliveryTimeEl.value).slice(0, 5);
@@ -2179,6 +2199,7 @@
     }
 
     const isDelivery = document.querySelector('input[name="editIsDelivery"]:checked').value;
+    const pickupTime = isDelivery === "X" ? editPickupTimeEl.value : "";
     const deliveryTime = isDelivery === "O" ? editDeliveryTimeEl.value : "";
     const deliveryEnd = isDelivery === "O" ? editDeliveryEndTimeEl.value : "";
     const addressMain = isDelivery === "O" ? editAddressMainEl.value.trim() : "";
@@ -2204,6 +2225,7 @@
     const updatedFields = {
       store: editStoreEl.value,
       pickupDate: editPickupDateEl.value,
+      pickupTime,
       items,
       customerName: editCustomerNameEl.value.trim(),
       customerPhone: editCustomerPhoneEl.value.trim(),
@@ -2363,6 +2385,7 @@
               <a href="tel:${escapeHtml(o.customerPhone)}">${escapeHtml(o.customerPhone)}</a>
             </div>
             ${o.isDelivery === "O" ? `<div class="order-meta">배송 시간: ${escapeHtml(formatDeliveryRange(o) || "미입력")}</div>` : ""}
+            ${o.isDelivery !== "O" && o.pickupTime ? `<div class="order-meta">픽업 시간: ${escapeHtml(o.pickupTime)}</div>` : ""}
             ${o.isDelivery === "O" && o.address ? `<div class="order-meta">${escapeHtml(o.address)}</div>` : ""}
             ${o.notes ? `<div class="order-note">${escapeHtml(o.notes)}</div>` : ""}
             ${o.lastEditedBy ? `<div class="order-edited">수정: ${escapeHtml(o.lastEditedBy)} (${escapeHtml(o.lastEditedAt || "")})</div>` : ""}
@@ -2495,6 +2518,7 @@
           "주문번호": idx + 1,
           "예약구분": activeTab.name,
           "수령일": o.pickupDate,
+          "픽업 시간": o.isDelivery === "O" ? "" : (o.pickupTime || ""),
           "매장": o.store,
           "결제상태": o.paymentStatus,
           "제품": i.name,
